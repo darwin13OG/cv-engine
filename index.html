@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CV-ENGINE | Professional Builder</title>
+    <style>
+        :root {
+            --engine-blue: #2563eb;
+            --engine-dark: #0f172a;
+            --engine-slate: #475569;
+            --bg-canvas: #f8fafc;
+            --sidebar-width: 450px;
+            --transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+
+        body { background: var(--bg-canvas); color: var(--engine-dark); overflow: hidden; }
+
+        /* --- Layout Principal --- */
+        .app-container { display: flex; height: 100vh; width: 100vw; transition: var(--transition); }
+
+        /* Formulario (Sidebar) */
+        .form-side {
+            width: var(--sidebar-width);
+            background: white;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #e2e8f0;
+            z-index: 100;
+            transition: var(--transition);
+        }
+
+        .form-header { padding: 2rem; background: var(--engine-dark); color: white; }
+        .form-header h1 { font-size: 1.2rem; letter-spacing: 2px; color: var(--engine-blue); font-weight: 800; }
+        .form-header p { font-size: 0.75rem; opacity: 0.6; margin-top: 4px; }
+
+        .steps-box { flex: 1; padding: 2rem; overflow-y: auto; scroll-behavior: smooth; }
+        .step { display: none; animation: fadeIn 0.5s ease; }
+        .step.active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
+
+        /* Componentes de Formulario */
+        .label { display: block; font-weight: 600; margin-bottom: 0.5rem; font-size: 0.85rem; color: var(--engine-slate); text-transform: uppercase; }
+        input, textarea {
+            width: 100%; padding: 12px; border: 1px solid #e2e8f0; border-radius: 8px;
+            font-size: 0.95rem; margin-bottom: 1.5rem; outline: none; transition: 0.2s;
+        }
+        input:focus, textarea:focus { border-color: var(--engine-blue); ring: 2px var(--engine-blue); }
+
+        .nav-footer { padding: 1.5rem; border-top: 1px solid #f1f5f9; display: flex; gap: 12px; }
+        
+        /* Botones */
+        button {
+            padding: 12px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; 
+            border: none; transition: 0.3s; display: inline-flex; align-items: center; gap: 8px;
+        }
+        .btn-primary { background: var(--engine-blue); color: white; flex: 1; justify-content: center; }
+        .btn-primary:hover { background: #1d4ed8; transform: translateY(-1px); }
+        .btn-secondary { background: #f1f5f9; color: var(--engine-slate); }
+        .btn-add { background: #eff6ff; color: var(--engine-blue); width: 100%; justify-content: center; margin-top: -0.5rem; margin-bottom: 1.5rem; border: 1px dashed var(--engine-blue); }
+
+        /* --- Preview (Canvas) --- */
+        .preview-side { 
+            flex: 1; display: flex; justify-content: center; padding: 40px; 
+            overflow-y: auto; background: #cbd5e1; transition: var(--transition);
+        }
+        
+        /* El "Papel" del CV */
+        #cv-document {
+            width: 210mm; height: 297mm; background: white;
+            display: grid; grid-template-columns: 280px 1fr;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.15);
+            transform-origin: top center; transition: var(--transition);
+        }
+
+        .cv-sidebar { background: #1e293b; color: white; padding: 40px 30px; }
+        .cv-main { background: white; padding: 50px; color: #1e293b; }
+
+        /* Elementos del CV */
+        .cv-photo {
+            width: 170px; height: 170px; border-radius: 50%; border: 4px solid var(--engine-blue);
+            margin: 0 auto 30px; overflow: hidden; background: #334155;
+        }
+        .cv-photo img { width: 100%; height: 100%; object-fit: cover; }
+        
+        .cv-section-label {
+            font-size: 0.7rem; font-weight: 700; text-transform: uppercase; 
+            letter-spacing: 1.5px; color: var(--engine-blue); margin-bottom: 15px;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .cv-section-label::after { content: ""; flex: 1; height: 1px; background: rgba(255,255,255,0.1); }
+        .cv-main .cv-section-label::after { background: #f1f5f9; }
+
+        .cv-contact-box { font-size: 0.8rem; line-height: 1.8; margin-bottom: 30px; }
+        .cv-contact-box a { color: white; text-decoration: none; opacity: 0.9; display: block; word-break: break-all; }
+
+        .cv-name { font-size: 3rem; font-weight: 800; line-height: 0.9; color: var(--engine-dark); }
+        .cv-role { font-size: 1.2rem; color: var(--engine-blue); font-weight: 500; margin: 10px 0 25px; }
+        .cv-summary { font-size: 0.95rem; line-height: 1.6; color: #475569; margin-bottom: 40px; }
+
+        .entry { margin-bottom: 25px; }
+        .entry-header { display: flex; justify-content: space-between; font-weight: 700; font-size: 1rem; }
+        .entry-sub { color: var(--engine-blue); font-size: 0.9rem; font-weight: 500; margin: 2px 0 8px; }
+        .entry-desc { font-size: 0.9rem; color: #475569; white-space: pre-line; }
+
+        .skill-badge {
+            display: inline-block; background: #f1f5f9; padding: 5px 12px; 
+            border-radius: 4px; font-size: 0.8rem; margin: 0 6px 6px 0; font-weight: 600;
+        }
+
+        /* --- Modo Enfoque (Finalizado) --- */
+        body.finalized .form-side { transform: translateX(-100%); width: 0; padding: 0; visibility: hidden; }
+        body.finalized .preview-side { background: var(--engine-dark); }
+        body.finalized #cv-document { transform: scale(1.05); }
+        
+        .floating-controls {
+            position: fixed; bottom: 30px; right: 30px; display: none; gap: 15px; z-index: 200;
+        }
+        body.finalized .floating-controls { display: flex; animation: fadeIn 0.5s; }
+
+        /* --- Toasts --- */
+        #toast {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+            background: var(--engine-dark); color: white; padding: 12px 24px;
+            border-radius: 50px; font-size: 0.9rem; display: none; z-index: 1000;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        /* --- Print --- */
+        @media print {
+            .form-side, .nav-footer, .floating-controls, #toast { display: none !important; }
+            .app-container { display: block; }
+            .preview-side { padding: 0; background: white; overflow: visible; }
+            #cv-document { box-shadow: none; transform: none !important; width: 100%; margin: 0; }
+            body { background: white; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="toast"></div>
+
+    <div class="floating-controls">
+        <button class="btn-secondary" onclick="editMode()">✎ Editar Datos</button>
+        <button class="btn-primary" onclick="window.print()">🖨️ Imprimir / Guardar PDF</button>
+    </div>
+
+    <div class="app-container" id="app">
+        <!-- Sidebar: Cuestionario -->
+        <aside class="form-side">
+            <div class="form-header">
+                <h1>CV-ENGINE</h1>
+                <p>Generador de CV Privado y Profesional</p>
+            </div>
+
+            <div class="steps-box">
+                <!-- Paso 1 -->
+                <div class="step active">
+                    <label class="label">Identidad</label>
+                    <input type="text" id="in-name" placeholder="Tu nombre completo" oninput="upd('name', this.value)">
+                    <input type="text" id="in-role" placeholder="Tu profesión (ej: Full Stack Developer)" oninput="upd('role', this.value)">
+                    <label class="label">Foto Profesional</label>
+                    <input type="file" accept="image/*" onchange="updImg(this)">
+                </div>
+
+                <!-- Paso 2 -->
+                <div class="step">
+                    <label class="label">Contacto Directo</label>
+                    <input type="email" id="in-email" placeholder="email@ejemplo.com" oninput="upd('email', this.value)">
+                    <input type="tel" id="in-phone" placeholder="+34 600 000 000" oninput="upd('phone', this.value)">
+                    <input type="text" id="in-loc" placeholder="Madrid, España" oninput="upd('loc', this.value)">
+                    
+                    <label class="label">Redes y Web (Aparecerán como enlaces de texto)</label>
+                    <input type="text" id="in-li" placeholder="linkedin.com/in/tuusuario" oninput="upd('li', this.value)">
+                    <input type="text" id="in-web" placeholder="tuweb.com" oninput="upd('web', this.value)">
+                </div>
+
+                <!-- Paso 3 -->
+                <div class="step">
+                    <label class="label">Perfil Profesional</label>
+                    <textarea id="in-sum" rows="10" placeholder="Breve descripción de tu trayectoria y valor añadido..." oninput="upd('sum', this.value)"></textarea>
+                </div>
+
+                <!-- Paso 4 -->
+                <div class="step">
+                    <label class="label">Experiencia Laboral</label>
+                    <div id="exp-container"></div>
+                    <button class="btn-add" onclick="addExp()">+ Añadir Experiencia</button>
+                </div>
+
+                <!-- Paso 5 -->
+                <div class="step">
+                    <label class="label">Habilidades (Separadas por comas)</label>
+                    <textarea id="in-skills" placeholder="React, Node.js, Gestión de Proyectos, Docker..." oninput="updSkills(this.value)"></textarea>
+                    
+                    <label class="label">Idiomas</label>
+                    <input type="text" id="in-lang" placeholder="Inglés (Nativo), Francés (B2)" oninput="upd('lang', this.value)">
+                </div>
+            </div>
+
+            <div class="nav-footer">
+                <button class="btn-secondary" id="btn-back" onclick="move(-1)" style="display:none">Atrás</button>
+                <button class="btn-primary" id="btn-next" onclick="move(1)">Continuar</button>
+            </div>
+        </aside>
+
+        <!-- Preview: El Documento -->
+        <main class="preview-side">
+            <div id="cv-document">
+                <!-- Columna Izquierda -->
+                <div class="cv-sidebar">
+                    <div class="cv-photo" id="pv-photo">
+                        <svg viewBox="0 0 24 24" fill="white" style="opacity: 0.2; padding: 40px;"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+                    </div>
+
+                    <div class="cv-section-label">Contacto</div>
+                    <div class="cv-contact-box" id="pv-contact">
+                        <!-- JS Dinámico -->
+                    </div>
+
+                    <div id="pv-lang-sec" style="display:none">
+                        <div class="cv-section-label">Idiomas</div>
+                        <div id="pv-lang" style="font-size: 0.85rem; opacity: 0.9;"></div>
+                    </div>
+                </div>
+
+                <!-- Columna Derecha -->
+                <div class="cv-main">
+                    <h1 class="cv-name" id="pv-name">Tu Nombre</h1>
+                    <p class="cv-role" id="pv-role">Tu Especialidad Profesional</p>
+                    
+                    <div class="cv-section-label">Perfil</div>
+                    <p class="cv-summary" id="pv-sum">Comienza a completar el formulario para ver tu perfil...</p>
+
+                    <div class="cv-section-label">Experiencia Profesional</div>
+                    <div id="pv-exp"></div>
+
+                    <div class="cv-section-label">Competencias</div>
+                    <div id="pv-skills"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // --- State Management ---
+        let currentStep = 0;
+        let data = {
+            name: '', role: '', photo: '', email: '', phone: '', loc: '',
+            li: '', web: '', sum: '', lang: '',
+            exp: [], skills: []
+        };
+
+        // --- Init ---
+        window.onload = () => {
+            const cache = localStorage.getItem('cv_engine_data');
+            if(cache) {
+                data = JSON.parse(cache);
+                syncForm();
+                render();
+                showToast("Datos restaurados");
+            }
+        };
+
+        function showToast(m) {
+            const t = document.getElementById('toast');
+            t.textContent = m; t.style.display = 'block';
+            setTimeout(() => t.style.display = 'none', 3000);
+        }
+
+        // --- Form Logic ---
+        function upd(key, val) {
+            data[key] = val;
+            render();
+            persist();
+        }
+
+        function updSkills(val) {
+            data.skills = val.split(',').map(s => s.trim()).filter(s => s !== "");
+            render();
+            persist();
+        }
+
+        function persist() {
+            localStorage.setItem('cv_engine_data', JSON.stringify(data));
+        }
+
+        function move(n) {
+            const steps = document.querySelectorAll('.step');
+            if (currentStep + n >= steps.length) {
+                finalize();
+                return;
+            }
+            steps[currentStep].classList.remove('active');
+            currentStep += n;
+            steps[currentStep].classList.add('active');
+
+            document.getElementById('btn-back').style.display = currentStep === 0 ? 'none' : 'block';
+            document.getElementById('btn-next').innerText = currentStep === steps.length - 1 ? 'Finalizar y Revisar' : 'Continuar';
+        }
+
+        function finalize() {
+            document.body.classList.add('finalized');
+            showToast("Modo Enfoque activado. Pulsa Imprimir para generar el PDF.");
+        }
+
+        function editMode() {
+            document.body.classList.remove('finalized');
+        }
+
+        // --- Image Handler ---
+        function updImg(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        const size = 400;
+                        canvas.width = size; canvas.height = size;
+                        const ctx = canvas.getContext('2d');
+                        const min = Math.min(img.width, img.height);
+                        ctx.drawImage(img, (img.width-min)/2, (img.height-min)/2, min, min, 0, 0, size, size);
+                        data.photo = canvas.toDataURL('image/jpeg', 0.8);
+                        render();
+                        persist();
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        // --- Dynamic Experience ---
+        function addExp() {
+            data.exp.push({ co: '', pos: '', date: '', desc: '' });
+            renderExpFields();
+        }
+
+        function renderExpFields() {
+            const container = document.getElementById('exp-container');
+            container.innerHTML = data.exp.map((item, i) => `
+                <div style="background: #f8fafc; padding: 15px; border-radius: 8px; margin-bottom: 15px; border: 1px solid #e2e8f0;">
+                    <input type="text" placeholder="Empresa" value="${item.co}" oninput="data.exp[${i}].co=this.value; render(); persist()">
+                    <input type="text" placeholder="Cargo" value="${item.pos}" oninput="data.exp[${i}].pos=this.value; render(); persist()">
+                    <input type="text" placeholder="Marzo 2020 - Actualidad" value="${item.date}" oninput="data.exp[${i}].date=this.value; render(); persist()">
+                    <textarea placeholder="Descripción de logros..." oninput="data.exp[${i}].desc=this.value; render(); persist()">${item.desc}</textarea>
+                    <button onclick="data.exp.splice(${i},1); renderExpFields(); render(); persist()" style="color:red; font-size: 0.7rem; background:none; padding:0">Eliminar</button>
+                </div>
+            `).join('');
+        }
+
+        // --- Main Render ---
+        function render() {
+            document.getElementById('pv-name').innerText = data.name || "Tu Nombre";
+            document.getElementById('pv-role').innerText = data.role || "Especialidad Profesional";
+            document.getElementById('pv-sum').innerText = data.sum || "Tu resumen profesional...";
+            
+            if(data.photo) document.getElementById('pv-photo').innerHTML = `<img src="${data.photo}">`;
+
+            // Contacto con visibilidad de texto para impresión
+            let cHtml = '';
+            if(data.email) cHtml += `<div>✉️ ${data.email}</div>`;
+            if(data.phone) cHtml += `<div>📞 ${data.phone}</div>`;
+            if(data.loc) cHtml += `<div>📍 ${data.loc}</div>`;
+            if(data.li) cHtml += `<div style="margin-top:10px"><b>LinkedIn:</b><br><a href="#">${data.li}</a></div>`;
+            if(data.web) cHtml += `<div style="margin-top:5px"><b>Web:</b><br><a href="#">${data.web}</a></div>`;
+            document.getElementById('pv-contact').innerHTML = cHtml;
+
+            // Idiomas
+            if(data.lang) {
+                document.getElementById('pv-lang-sec').style.display = 'block';
+                document.getElementById('pv-lang').innerText = data.lang;
+            } else {
+                document.getElementById('pv-lang-sec').style.display = 'none';
+            }
+
+            // Experiencia
+            document.getElementById('pv-exp').innerHTML = data.exp.map(e => `
+                <div class="entry">
+                    <div class="entry-header"><span>${e.co || 'Empresa'}</span><span>${e.date || ''}</span></div>
+                    <div class="entry-sub">${e.pos || 'Cargo'}</div>
+                    <div class="entry-desc">${e.desc || ''}</div>
+                </div>
+            `).join('');
+
+            // Skills
+            document.getElementById('pv-skills').innerHTML = data.skills.map(s => `<span class="skill-badge">${s}</span>`).join('');
+        }
+
+        function syncForm() {
+            document.getElementById('in-name').value = data.name;
+            document.getElementById('in-role').value = data.role;
+            document.getElementById('in-email').value = data.email;
+            document.getElementById('in-phone').value = data.phone;
+            document.getElementById('in-loc').value = data.loc;
+            document.getElementById('in-li').value = data.li;
+            document.getElementById('in-web').value = data.web;
+            document.getElementById('in-sum').value = data.sum;
+            document.getElementById('in-skills').value = data.skills.join(', ');
+            document.getElementById('in-lang').value = data.lang;
+            renderExpFields();
+        }
+    </script>
+</body>
+</html>
